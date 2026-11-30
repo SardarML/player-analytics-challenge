@@ -9,7 +9,11 @@ def linked_groups(players, bonuses):
     # 2. Link player ↔ device and player ↔ payment account.
     graph = nx.Graph()
     for col in ("device_id", "payment_account_id"):
-        graph.add_edges_from(zip(players["player_id"], players[col]))
+        # Skip blank IDs, otherwise all players with a missing ID would be linked to each other.
+        ids = players[col].astype("string").str.strip()
+        linked = players[ids.notna() & (ids != "")]
+        # Prefix the ID with its type, so a device and a payment account with the same value stay apart.
+        graph.add_edges_from(zip(linked["player_id"], col + ":" + linked[col].astype(str)))
 
     # 3. Bonus € per player.
     claims = bonuses.groupby("player_id")["bonus_amount_eur"].sum()
@@ -28,7 +32,8 @@ def linked_groups(players, bonuses):
                 "bonus_eur": bonus.sum(),
                 "player_ids": " ".join(ids),
             })
-    groups = pd.DataFrame(rows)
+    # Fixed columns, so an input without any linked accounts returns an empty table instead of crashing.
+    groups = pd.DataFrame(rows, columns=["accounts", "share_with_bonus", "bonus_eur", "player_ids"])
     # 5. Flag: 3+ accounts and 80%+ with bonus; a pair alone is weak evidence (may be a shared household).
     groups["flag"] = (groups["accounts"] >= 3) & (groups["share_with_bonus"] >= 0.8)
     # 6. Largest group first.

@@ -10,4 +10,6 @@ def two_proportion_test(x1, x2, n, alpha=0.05, power=0.8):
     z = (p2 - p1) / sqrt(pooled * (1 - pooled) * 2 / n)
     variance = p1 * (1 - p1) + p2 * (1 - p2)
     z_total = norm.ppf(1 - alpha / 2) + norm.ppf(power)
-    return 2 * norm.sf(abs(z)), z_total ** 2 * variance / (p2 - p1) ** 2
+    # No observed difference: no finite sample size can detect it, so avoid dividing by zero.
+    size = z_total ** 2 * variance / (p2 - p1) ** 2 if p2 != p1 else float("inf")
+    return 2 * norm.sf(abs(z)), size

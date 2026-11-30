@@ -4,6 +4,8 @@ import pandas as pd
 def approved_eur(tx, players, fx):
     """Return approved transactions of real accounts with their EUR amount."""
     tx = tx.assign(date=tx["created_at"].str[:10])
+    # validate="m:1": many transactions per key, but each player and each (date, currency) rate only once;
+    # a duplicate raises an error instead of silently double counting.
     tx = tx.merge(players[["player_id", "brand", "account_type"]], on="player_id", validate="m:1")
     tx = tx.merge(fx, on=["date", "currency"], validate="m:1")
     tx["eur"] = tx["amount"] * tx["rate_to_eur"]
